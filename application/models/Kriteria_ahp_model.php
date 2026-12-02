@@ -12,6 +12,11 @@ class Kriteria_ahp_model extends CI_Model
         return $this->db->get('kriteria_ahp');
     }
 
+    public function get_all()
+    {
+        return $this->db->get('kriteria_ahp')->result();
+    }
+
     public function add_kriteria_ahp($params)
     {
         return $this->db->insert('kriteria_ahp', $params);

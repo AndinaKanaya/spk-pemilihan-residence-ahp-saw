@@ -13,13 +13,13 @@
       
         public function tambah_penilaian($id_alternatif,$id_kriteria,$nilai)
         {
-            $query = $this->db->simple_query("INSERT INTO penilaian VALUES (DEFAULT,'$id_alternatif','$id_kriteria',$nilai);");
+            $query = $this->db->query("INSERT INTO penilaian (id_alternatif, id_kriteria, nilai) VALUES (?, ?, ?)", array((int) $id_alternatif, (int) $id_kriteria, (int) $nilai));
             return $query;	
         }
        
         public function edit_penilaian($id_alternatif,$id_kriteria,$nilai)
         {
-            $query = $this->db->simple_query("UPDATE penilaian SET nilai=$nilai WHERE id_alternatif='$id_alternatif' AND id_kriteria='$id_kriteria';");
+            $query = $this->db->query("UPDATE penilaian SET nilai = ? WHERE id_alternatif = ? AND id_kriteria = ?", array((int) $nilai, (int) $id_alternatif, (int) $id_kriteria));
             return $query;	
         }
 
@@ -49,22 +49,22 @@
 
         public function data_penilaian($id_alternatif,$id_kriteria)
         {
-            $query = $this->db->query("SELECT * FROM penilaian WHERE id_alternatif='$id_alternatif' AND id_kriteria='$id_kriteria';");
+            $query = $this->db->query("SELECT * FROM penilaian WHERE id_alternatif = ? AND id_kriteria = ?", array((int) $id_alternatif, (int) $id_kriteria));
             return $query->row_array();
         }
         public function untuk_tombol($id_alternatif)
 		{
-			$query = $this->db->query("SELECT * FROM penilaian WHERE id_alternatif='$id_alternatif';");
+			$query = $this->db->query("SELECT * FROM penilaian WHERE id_alternatif = ?", array((int) $id_alternatif));
 			return $query->num_rows();
 		}
 		public function data_sub_kriteria($id_kriteria)
 		{
-			$query = $this->db->query("SELECT * FROM sub_kriteria WHERE id_kriteria='$id_kriteria' ORDER BY nilai DESC;");
+			$query = $this->db->query("SELECT * FROM sub_kriteria WHERE id_kriteria = ? ORDER BY nilai ASC", array((int) $id_kriteria));
 			return $query->result_array();
 		}
 		public function data_nilai($id_alternatif,$id_kriteria)
 		{
-			$query = $this->db->query("SELECT * FROM penilaian JOIN sub_kriteria WHERE penilaian.nilai=sub_kriteria.id_sub_kriteria AND penilaian.id_alternatif='$id_alternatif' AND penilaian.id_kriteria='$id_kriteria';");
+			$query = $this->db->query("SELECT * FROM penilaian JOIN sub_kriteria ON penilaian.nilai = sub_kriteria.id_sub_kriteria WHERE penilaian.id_alternatif = ? AND penilaian.id_kriteria = ?", array((int) $id_alternatif, (int) $id_kriteria));
 			return $query->row_array();
 		}
     

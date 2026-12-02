@@ -3,6 +3,11 @@
     defined('BASEPATH') OR exit('No direct script access allowed');
     
     class User extends CI_Controller {
+
+        private function hash_password($plain)
+        {
+            return ($plain === null || $plain === '') ? '' : password_hash($plain, PASSWORD_DEFAULT);
+        }
     
         public function __construct()
         {
@@ -11,14 +16,13 @@
             $this->load->library('form_validation');
             $this->load->model('User_model');
 
+            if ($this->session->userdata('status') !== 'Logged') {
+                redirect('login');
+            }
             if ($this->session->userdata('id_user_level') != "1") {
-            ?>
-				<script type="text/javascript">
-                    alert('Anda tidak berhak mengakses halaman ini!');
-                    window.location='<?php echo base_url("Login/home"); ?>'
-                </script>
-            <?php
-			}
+                $this->session->set_flashdata('pesan_error', 'Anda tidak berhak mengakses halaman ini.');
+                redirect('Login/home');
+            }
         }
 
         public function index()
@@ -36,7 +40,7 @@
         {
             $data['page'] = "User";
 			$data['user_level'] = $this->User_model->user_level();
-            $this->load->view('User/create',$data);
+            $this->load->view('user/create',$data);
         }
 
         public function store()
@@ -47,7 +51,7 @@
 				'nama' => $this->input->post('nama'),
 				'email' => $this->input->post('email'),
 				'username' => $this->input->post('username'),
-				'password' => md5($this->input->post('password'))
+				'password' => $this->hash_password($this->input->post('password'))
 			];
 			
 			$this->form_validation->set_rules('email', 'email', 'required');
@@ -79,7 +83,7 @@
                 'data' => $User,
                 'user_level'=>$user_level
             ];
-            $this->load->view('User/show', $data);
+            $this->load->view('user/show', $data);
         }
 
         public function edit($id_user)
@@ -91,7 +95,7 @@
 				'User' => $User,
                 'user_level'=>$user_level
             ];
-            $this->load->view('User/edit', $data);
+            $this->load->view('user/edit', $data);
         }
     
         public function update($id_user)
@@ -104,7 +108,7 @@
 				'nama' => $this->input->post('nama'),
                 'email' => $this->input->post('email'),
                 'username' => $this->input->post('username'),
-                'password' => md5($this->input->post('password'))
+                'password' => $this->hash_password($this->input->post('password'))
             );
 
             $this->User_model->update($id_user, $data);

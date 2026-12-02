@@ -12,14 +12,13 @@
             $this->load->model('Kriteria_model');
 			$this->load->model('Kriteria_ahp_model');
 
+            if ($this->session->userdata('status') !== 'Logged') {
+                redirect('login');
+            }
             if ($this->session->userdata('id_user_level') != "1") {
-            ?>
-				<script type="text/javascript">
-                    alert('Anda tidak berhak mengakses halaman ini!');
-                    window.location='<?php echo base_url("Login/home"); ?>'
-                </script>
-            <?php
-			}
+                $this->session->set_flashdata('pesan_error', 'Anda tidak berhak mengakses halaman ini.');
+                redirect('Login/home');
+            }
         }
 
         public function index()
@@ -104,6 +103,7 @@
 		
 		public function prioritas()
 		{
+			$this->load->library('spk_calc');
 			$data['page'] = "Kriteria";
 			$query_kriteria = $this->Kriteria_model->get_all_kriteria();
 			$data['kriteria'] = $query_kriteria->result();
@@ -115,26 +115,27 @@
 					$ii = 0;
 					foreach ($data['kriteria'] as $row2) {
 						if ($i < $ii) {
-							$nilai_input = $this->input->post('nilai_' . $row1->id_kriteria . '_' . $row2->id_kriteria);
-							$nilai_1 = 0;
-							$nilai_2 = 0;
+							$nilai_input = (float) $this->input->post('nilai_' . $row1->id_kriteria . '_' . $row2->id_kriteria);
+							if ($nilai_input == 0) {
+								$nilai_input = 1;
+							}
+							// nilai negatif = kriteria kiri lebih penting
 							if ($nilai_input < 1) {
 								$nilai_1 = abs($nilai_input);
-								$nilai_2 = number_format(1 / abs($nilai_input), 5);
+								$nilai_2 = 1 / abs($nilai_input);
 							} elseif ($nilai_input > 1) {
-								$nilai_1 = number_format(1 / abs($nilai_input), 5);
-								$nilai_2 = abs($nilai_input);
-							} elseif ($nilai_input == 1) {
+								$nilai_1 = 1 / $nilai_input;
+								$nilai_2 = $nilai_input;
+							} else {
 								$nilai_1 = 1;
 								$nilai_2 = 1;
 							}
-							$params = array(
+							$this->Kriteria_ahp_model->add_kriteria_ahp(array(
 								'id_kriteria_1' => $row1->id_kriteria,
 								'id_kriteria_2' => $row2->id_kriteria,
-								'nilai_1' => $nilai_1,
-								'nilai_2' => $nilai_2,
-							);
-							$this->Kriteria_ahp_model->add_kriteria_ahp($params);
+								'nilai_1' => round($nilai_1, 10),
+								'nilai_2' => round($nilai_2, 10),
+							));
 						}
 						$ii++;
 					}
@@ -144,40 +145,29 @@
 			}
 
 			if (isset($_POST['check'])) {
-				if ($query_kriteria->num_rows() < 3) {					
+				if (count($data['kriteria']) < 3) {
 					$this->session->set_flashdata('pesan_error', '<div class="alert alert-danger" role="alert">Jumlah kriteria kurang, minimal 3!</div>');
 				} else {
-					$id_kriteria = array();
-					foreach ($data['kriteria'] as $row)
-						$id_kriteria[] = $row->id_kriteria;
-				}
-
-				// perhitungan metode AHP
-				$matrik_kriteria = $this->ahp_get_matrik_kriteria($id_kriteria);
-				$jumlah_kolom = $this->ahp_get_jumlah_kolom($matrik_kriteria);
-				$matrik_normalisasi = $this->ahp_get_normalisasi($matrik_kriteria, $jumlah_kolom);
-				$prioritas = $this->ahp_get_prioritas($matrik_normalisasi);
-				$matrik_baris = $this->ahp_get_matrik_baris($prioritas, $matrik_kriteria);
-				$jumlah_matrik_baris = $this->ahp_get_jumlah_matrik_baris($matrik_baris);
-				$hasil_tabel_konsistensi = $this->ahp_get_tabel_konsistensi($jumlah_matrik_baris, $prioritas);
-				if ($this->ahp_uji_konsistensi($hasil_tabel_konsistensi)) {
-					$this->session->set_flashdata('message', '<div class="alert alert-success" role="alert">Nilai perbandingan : KONSISTEN!</div>');
-					$i = 0;
+					$ids = array();
 					foreach ($data['kriteria'] as $row) {
-						$params = array(
-							'bobot' => $prioritas[$i++],
-						);
-						$this->Kriteria_model->update_kriteria($row->id_kriteria, $params);
+						$ids[] = $row->id_kriteria;
 					}
-
-					$data['list_data'] = $this->tampil_data_1($matrik_kriteria, $jumlah_kolom);
-					$data['list_data2'] = $this->tampil_data_2($matrik_normalisasi, $prioritas);
-					$data['list_data3'] = $this->tampil_data_3($matrik_baris, $jumlah_matrik_baris);
-					$list_data = $this->tampil_data_4($jumlah_matrik_baris, $prioritas, $hasil_tabel_konsistensi);
-					$data['list_data4'] = $list_data[0];
-					$data['list_data5'] = $list_data[1];
-				} else {
-					$this->session->set_flashdata('pesan_error', '<div class="alert alert-danger" role="alert">Nilai perbandingan : TIDAK KONSISTEN</div>');
+					$ahp = $this->spk_calc->ahp($this->Kriteria_ahp_model->get_all(), $ids);
+					$tabel = $this->ahp_tables($data['kriteria'], $ahp);
+					$data['list_data']  = $tabel[0];
+					$data['list_data2'] = $tabel[1];
+					$data['list_data3'] = $tabel[2];
+					$data['list_data4'] = $tabel[3];
+					$data['list_data5'] = $tabel[4];
+					if ($ahp['konsisten']) {
+						$this->session->set_flashdata('message', '<div class="alert alert-success" role="alert">Nilai perbandingan: KONSISTEN (CR = ' . number_format($ahp['cr'], 5) . '). Bobot kriteria sudah diperbarui.</div>');
+						foreach ($data['kriteria'] as $i => $row) {
+							$this->Kriteria_model->update_kriteria($row->id_kriteria, array('bobot' => round($ahp['bobot'][$i], 10)));
+						}
+					} else {
+						$this->session->set_flashdata('pesan_error', '<div class="alert alert-danger" role="alert">Nilai perbandingan: TIDAK KONSISTEN (CR = ' . number_format($ahp['cr'], 5) . ' &gt; 0,1). Perbaiki nilai perbandingan lalu simpan ulang.</div>');
+						unset($data['list_data']);
+					}
 				}
 			}
 
@@ -189,25 +179,23 @@
 					if ($i < $ii) {
 						$kriteria_ahp = $this->Kriteria_ahp_model->get_kriteria_ahp($row1->id_kriteria, $row2->id_kriteria)->row();
 						if (empty($kriteria_ahp)) {
-							$params = array(
+							$this->Kriteria_ahp_model->add_kriteria_ahp(array(
 								'id_kriteria_1' => $row1->id_kriteria,
 								'id_kriteria_2' => $row2->id_kriteria,
 								'nilai_1' => 1,
 								'nilai_2' => 1,
-							);
-							$this->Kriteria_ahp_model->add_kriteria_ahp($params);
+							));
 							$nilai_1 = 1;
 							$nilai_2 = 1;
 						} else {
 							$nilai_1 = $kriteria_ahp->nilai_1;
 							$nilai_2 = $kriteria_ahp->nilai_2;
 						}
-						$nilai = 0;
-						if ($nilai_1 < 1) {
-							$nilai = $nilai_2;
-						} elseif ($nilai_1 > 1) {
-							$nilai = -$nilai_1;
-						} elseif ($nilai_1 == 1) {
+						if ($nilai_1 < 0.9999) {
+							$nilai = round($nilai_2);
+						} elseif ($nilai_1 > 1.0001) {
+							$nilai = -round($nilai_1);
+						} else {
 							$nilai = 1;
 						}
 						$result[$row1->id_kriteria][$row2->id_kriteria] = $nilai;
@@ -220,300 +208,81 @@
 			$data['kriteria_ahp'] = $result;
 			$this->load->view('kriteria/prioritas', $data);
 		}
-		
+
 		public function reset()
 		{
 			$this->Kriteria_ahp_model->delete_kriteria_ahp();
-			$params = array(
-				'bobot' => null,
-			);
-			$this->Kriteria_model->update_prioritas($params);
+			$this->Kriteria_model->update_prioritas(array('bobot' => null));
 			$this->session->set_flashdata('message', '<div class="alert alert-success" role="alert">Data berhasil direset!</div>');
 			redirect('kriteria/prioritas');
 		}
-		
-		// --- metode AHP --- START
-		public function ahp_get_matrik_kriteria($kriteria)
+
+		private function f($v)
 		{
-			$matrik = array();
-			$i = 0;
-			foreach ($kriteria as $row1) {
-				$ii = 0;
-				foreach ($kriteria as $row2) {
-					if ($i == $ii) {
-						$matrik[$i][$ii] = 1;
-					} else {
-						if ($i < $ii) {
-							$kriteria_ahp = $this->Kriteria_ahp_model->get_kriteria_ahp($row1, $row2)->row();
-							if (empty($kriteria_ahp)) {
-								$matrik[$i][$ii] = 1;
-								$matrik[$ii][$i] = 1;
-							} else {
-								$matrik[$i][$ii] = $kriteria_ahp->nilai_1;
-								$matrik[$ii][$i] = $kriteria_ahp->nilai_2;
-							}
-						}
-					}
-					$ii++;
+			return number_format($v, 5, '.', '');
+		}
+
+		/** Susun tabel HTML tahapan AHP: [pairwise, normalisasi, jumlah baris, konsistensi, ringkasan CR] */
+		private function ahp_tables($kriteria, $ahp)
+		{
+			$n = $ahp['n'];
+			$head = '<tr><td></td>';
+			foreach ($kriteria as $k) {
+				$head .= '<th class="text-center">' . html_escape($k->kode_kriteria) . '</th>';
+			}
+
+			// 1. matriks perbandingan berpasangan
+			$t1 = $head . '</tr>';
+			for ($i = 0; $i < $n; $i++) {
+				$t1 .= '<tr><th>' . html_escape($kriteria[$i]->kode_kriteria) . '</th>';
+				for ($j = 0; $j < $n; $j++) {
+					$t1 .= '<td class="text-center">' . $this->f($ahp['matriks'][$i][$j]) . '</td>';
 				}
-				$i++;
+				$t1 .= '</tr>';
 			}
-			return $matrik;
-		}
+			$t1 .= '<tr><th>Jumlah</th>';
+			for ($j = 0; $j < $n; $j++) {
+				$t1 .= '<td class="text-center font-weight-bold">' . $this->f($ahp['jml_kolom'][$j]) . '</td>';
+			}
+			$t1 .= '</tr>';
 
-		public function ahp_get_jumlah_kolom($matrik)
-		{
-			$jumlah_kolom = array();
-			for ($i = 0; $i < count($matrik); $i++) {
-				$jumlah_kolom[$i] = 0;
-				for ($ii = 0; $ii < count($matrik); $ii++) {
-					$jumlah_kolom[$i] = $jumlah_kolom[$i] + $matrik[$ii][$i];
+			// 2. normalisasi + prioritas
+			$t2 = $head . '<th class="text-center">Jumlah</th><th class="text-center">Prioritas (bobot)</th></tr>';
+			for ($i = 0; $i < $n; $i++) {
+				$t2 .= '<tr><th>' . html_escape($kriteria[$i]->kode_kriteria) . '</th>';
+				for ($j = 0; $j < $n; $j++) {
+					$t2 .= '<td class="text-center">' . $this->f($ahp['normal'][$i][$j]) . '</td>';
 				}
+				$t2 .= '<td class="text-center">' . $this->f(array_sum($ahp['normal'][$i])) . '</td>';
+				$t2 .= '<td class="text-center font-weight-bold">' . $this->f($ahp['bobot'][$i]) . '</td></tr>';
 			}
-			return $jumlah_kolom;
-		}
 
-		public function ahp_get_normalisasi($matrik, $jumlah_kolom)
-		{
-			$matrik_normalisasi = array();
-			for ($i = 0; $i < count($matrik); $i++) {
-				for ($ii = 0; $ii < count($matrik); $ii++) {
-					$matrik_normalisasi[$i][$ii] = number_format($matrik[$i][$ii] / $jumlah_kolom[$ii], 5);
+			// 3. A x w (jumlah per baris)
+			$t3 = $head . '<th class="text-center">Jumlah</th></tr>';
+			for ($i = 0; $i < $n; $i++) {
+				$t3 .= '<tr><th>' . html_escape($kriteria[$i]->kode_kriteria) . '</th>';
+				for ($j = 0; $j < $n; $j++) {
+					$t3 .= '<td class="text-center">' . $this->f($ahp['matriks'][$i][$j] * $ahp['bobot'][$j]) . '</td>';
 				}
+				$t3 .= '<td class="text-center font-weight-bold">' . $this->f($ahp['aw'][$i]) . '</td></tr>';
 			}
-			return $matrik_normalisasi;
+
+			// 4. rasio konsistensi
+			$t4 = '<tr><td></td><th class="text-center">Jumlah per baris</th><th class="text-center">Prioritas</th><th class="text-center">Hasil</th></tr>';
+			for ($i = 0; $i < $n; $i++) {
+				$t4 .= '<tr><th>' . html_escape($kriteria[$i]->kode_kriteria) . '</th>'
+					. '<td class="text-center">' . $this->f($ahp['aw'][$i]) . '</td>'
+					. '<td class="text-center">' . $this->f($ahp['bobot'][$i]) . '</td>'
+					. '<td class="text-center font-weight-bold">' . $this->f($ahp['rasio'][$i]) . '</td></tr>';
+			}
+			$t5 = '<table class="table table-sm table-borderless w-auto">'
+				. '<tr><td width="120">n</td><td>= ' . $n . '</td></tr>'
+				. '<tr><td>&lambda; maks</td><td>= ' . $this->f($ahp['lambda']) . '</td></tr>'
+				. '<tr><td>CI</td><td>= ' . $this->f($ahp['ci']) . '</td></tr>'
+				. '<tr><td>RI</td><td>= ' . number_format($ahp['ri'], 2) . '</td></tr>'
+				. '<tr><td>CR</td><td>= ' . $this->f($ahp['cr']) . '</td></tr>'
+				. '<tr><td>CR &le; 0,1</td><td>' . ($ahp['konsisten'] ? '<span class="badge badge-success">Konsisten</span>' : '<span class="badge badge-danger">Tidak konsisten</span>') . '</td></tr>'
+				. '</table>';
+			return array($t1, $t2, $t3, $t4, $t5);
 		}
-
-		public function ahp_get_prioritas($matrik_normalisasi)
-		{
-			$prioritas = array();
-			for ($i = 0; $i < count($matrik_normalisasi); $i++) {
-				$prioritas[$i] = 0;
-				for ($ii = 0; $ii < count($matrik_normalisasi); $ii++) {
-					$prioritas[$i] = $prioritas[$i] + $matrik_normalisasi[$i][$ii];
-				}
-				$prioritas[$i] = number_format($prioritas[$i] / count($matrik_normalisasi), 5);
-			}
-			return $prioritas;
-		}
-
-		public function ahp_get_matrik_baris($prioritas, $matrik_kriteria)
-		{
-			$matrik_baris = array();
-			for ($i = 0; $i < count($matrik_kriteria); $i++) {
-				for ($ii = 0; $ii < count($matrik_kriteria); $ii++) {
-					$matrik_baris[$i][$ii] = number_format($prioritas[$ii] * $matrik_kriteria[$i][$ii], 5);
-				}
-			}
-			return $matrik_baris;
-		}
-
-		public function ahp_get_jumlah_matrik_baris($matrik_baris)
-		{
-			$jumlah_baris = array();
-			for ($i = 0; $i < count($matrik_baris); $i++) {
-				$jumlah_baris[$i] = 0;
-				for ($ii = 0; $ii < count($matrik_baris); $ii++) {
-					$jumlah_baris[$i] = $jumlah_baris[$i] + $matrik_baris[$i][$ii];
-				}
-			}
-			return $jumlah_baris;
-		}
-
-		public function ahp_get_tabel_konsistensi($jumlah_matrik_baris, $prioritas)
-		{
-			$jumlah = array();
-			for ($i = 0; $i < count($jumlah_matrik_baris); $i++) {
-				$jumlah[$i] = $jumlah_matrik_baris[$i] / $prioritas[$i];
-			}
-			return $jumlah;
-		}
-
-		public function ahp_uji_konsistensi($tabel_konsistensi)
-		{
-			$jumlah = array_sum($tabel_konsistensi);
-			$n = count($tabel_konsistensi);
-			$lambda_maks = $jumlah / $n;
-			$ci = ($lambda_maks - $n) / ($n - 1);
-			$ir = array(0, 0, 0.58, 0.9, 1.12, 1.24, 1.32, 1.41, 1.45, 1.49, 1.51, 1.48, 1.56, 1.57, 1.59);
-			if ($n <= 15) {
-				$ir = $ir[$n - 1];
-			} else {
-				$ir = $ir[14];
-			}
-			$cr = number_format($ci / $ir, 5);
-
-			if ($cr <= 0.1) {
-				return true;
-			} else {
-				return false;
-			}
-		}
-		// --- metode AHP --- END
-
-		// --- untuk menampilkan langkah perhitungan ---
-		public function tampil_data_1($matrik_kriteria, $jumlah_kolom)
-		{
-			$kriteria = $this->Kriteria_model->get_all_kriteria()->result();
-			// --- tabel matriks perbandingan berpasangan
-			$list_data = '';
-			$list_data .= '<tr><td></td>';
-			foreach ($kriteria as $row) {
-				$list_data .= '<td class="text-center">' . $row->kode_kriteria . '</td>';
-			}
-			$list_data .= '</tr>';
-			$i = 0;
-			foreach ($kriteria as $row) {
-				$list_data .= '<tr>';
-				$list_data .= '<td>' . $row->kode_kriteria . '</td>';
-				$ii = 0;
-				foreach ($kriteria as $row2) {
-					$list_data .= '<td class="text-center">' . $matrik_kriteria[$i][$ii] . '</td>';
-					$ii++;
-				}
-				$list_data .= '</tr>';
-				$i++;
-			}
-			$list_data .= '<tr><td class="font-weight-bold">Jumlah</td>';
-			for ($i = 0; $i < count($jumlah_kolom); $i++) {
-				$list_data .= '<td class="text-center font-weight-bold">' . $jumlah_kolom[$i] . '</td>';
-			}
-			$list_data .= '</tr>';
-			// ---
-			return $list_data;
-		}
-
-		public function tampil_data_2($matrik_normalisasi, $prioritas)
-		{
-			$kriteria = $this->Kriteria_model->get_all_kriteria()->result();
-			// --- matriks nilai kriteria
-			$list_data2 = '';
-			$list_data2 .= '<tr><td></td>';
-			foreach ($kriteria as $row) {
-				$list_data2 .= '<td class="text-center">' . $row->kode_kriteria . '</td>';
-			}
-			$list_data2 .= '<td class="text-center font-weight-bold">Jumlah</td>';
-			$list_data2 .= '<td class="text-center font-weight-bold">Prioritas</td>';
-			$list_data2 .= '</tr>';
-			$i = 0;
-			foreach ($kriteria as $row) {
-				$list_data2 .= '<tr>';
-				$list_data2 .= '<td>' . $row->kode_kriteria . '</td>';
-				$jumlah = 0;
-				$ii = 0;
-				foreach ($kriteria as $row2) {
-					$list_data2 .= '<td class="text-center">' . $matrik_normalisasi[$i][$ii] . '</td>';
-					$jumlah += $matrik_normalisasi[$i][$ii];
-					$ii++;
-				}
-				$list_data2 .= '<td class="text-center font-weight-bold">' . $jumlah . '</td>';
-				$list_data2 .= '<td class="text-center font-weight-bold">' . $prioritas[$i] . '</td>';
-				$list_data2 .= '</tr>';
-				$i++;
-			}
-			// ---
-			return $list_data2;
-		}
-
-		public function tampil_data_3($matrik_baris, $jumlah_matrik_baris)
-		{
-			$kriteria = $this->Kriteria_model->get_all_kriteria()->result();
-			// --- matriks penjumlahan setiap baris
-			$list_data3 = '';
-			$list_data3 .= '<tr><td></td>';
-			foreach ($kriteria as $row) {
-				$list_data3 .= '<td class="text-center">' . $row->kode_kriteria . '</td>';
-			}
-			$list_data3 .= '<td class="text-center font-weight-bold">Jumlah</td>';
-			$list_data3 .= '</tr>';
-			$i = 0;
-			foreach ($kriteria as $row) {
-				$list_data3 .= '<tr>';
-				$list_data3 .= '<td>' . $row->kode_kriteria . '</td>';
-				$ii = 0;
-				foreach ($kriteria as $row2) {
-					$list_data3 .= '<td class="text-center">' . $matrik_baris[$i][$ii] . '</td>';
-					$ii++;
-				}
-				$list_data3 .= '<td class="text-center font-weight-bold">' . $jumlah_matrik_baris[$i] . '</td>';
-				$list_data3 .= '</tr>';
-				$i++;
-			}
-			// ---
-			return $list_data3;
-		}
-
-		public function tampil_data_4($jumlah_matrik_baris, $prioritas, $hasil_tabel_konsistensi)
-		{
-			$kriteria = $this->Kriteria_model->get_all_kriteria()->result();
-			// --- perhitungan rasio konsistensi
-			$list_data4 = '';
-			$list_data4 .= '<tr><td></td>';
-			$list_data4 .= '<td class="text-center">Jumlah per Baris</td>';
-			$list_data4 .= '<td class="text-center">Prioritas</td>';
-			$list_data4 .= '<td class="text-center font-weight-bold">Hasil</td>';
-			$list_data4 .= '</tr>';
-			$i = 0;
-			foreach ($kriteria as $row) {
-				$list_data4 .= '<tr>';
-				$list_data4 .= '<td>' . $row->kode_kriteria . '</td>';
-				$list_data4 .= '<td class="text-center">' . $jumlah_matrik_baris[$i] . '</td>';
-				$list_data4 .= '<td class="text-center">' . $prioritas[$i] . '</td>';
-				$list_data4 .= '<td class="text-center font-weight-bold">' . $hasil_tabel_konsistensi[$i] . '</td>';
-				$list_data4 .= '</tr>';
-				$i++;
-			}
-			$jumlah = array_sum($hasil_tabel_konsistensi);
-			$n = count($hasil_tabel_konsistensi);
-			$lambda_maks = $jumlah / $n;
-			$ci = ($lambda_maks - $n) / ($n - 1);
-			$ir = array(0, 0, 0.58, 0.9, 1.12, 1.24, 1.32, 1.41, 1.45, 1.49, 1.51, 1.48, 1.56, 1.57, 1.59);
-			if ($n <= 15) {
-				$ir = $ir[$n - 1];
-			} else {
-				$ir = $ir[14];
-			}
-			$cr = number_format($ci / $ir, 5);
-
-			$list_data5 = '';
-			$list_data5 .= '<table class="table">
-	<tr>
-		<td width="100">Jumlah</td>
-		<td>= ' . $jumlah . '</td>
-	</tr>
-	<tr>
-		<td width="100">n </td>
-		<td>= ' . $n . '</td>
-	</tr>
-	<tr>
-		<td width="100">λ maks</td>
-		<td>= ' . number_format($lambda_maks, 5) . '</td>
-	</tr>
-	<tr>
-		<td width="100">CI</td>
-		<td>= ' . number_format($ci, 5) . '</td>
-	</tr>
-	<tr>
-		<td width="100">CR</td>
-		<td>= ' . $cr . '</td>
-	</tr>
-	<tr>
-		<td width="100">CR <= 0.1</td>';
-			if ($cr <= 0.1) {
-				$list_data5 .= '
-		<td>Konsisten</td>';
-			} else {
-				$list_data5 .= '
-		<td>Tidak Konsisten</td>';
-			}
-			$list_data5 .= '
-	</tr>
-	</table>';
-			// ---
-			return array($list_data4, $list_data5);
-		}
-
-		
-    
-    }
-    
+	}

@@ -24,8 +24,7 @@ class Login extends CI_Controller {
     {
         $username = $this->input->post('username');
         $password = $this->input->post('password');
-        $passwordx = md5($password);
-        $set = $this->Login_model->login($username, $passwordx);
+        $set = $this->Login_model->login($username, $password);
         if($set)
         { 
             $log = [
@@ -53,9 +52,21 @@ class Login extends CI_Controller {
     }
 
     public function home()
-    { 
+    {
+        if ($this->session->userdata('status') !== 'Logged') {
+            redirect('login');
+        }
+        $this->load->model('Perhitungan_model');
+        $d = $this->Perhitungan_model->hitung_semua(false);
         $data['page'] = "Dashboard";
-		$this->load->view('admin/index', $data);
+        $data['top'] = $this->Perhitungan_model->ringkas($d, 3);
+        $data['jml_kriteria'] = count($d['kriteria']);
+        $data['jml_alternatif'] = count($d['alternatif']);
+        $data['jml_sub'] = $this->db->count_all('sub_kriteria');
+        $data['jml_user'] = $this->db->count_all('user');
+        $data['cr'] = $d['ahp']['cr'];
+        $data['konsisten'] = $d['ahp']['konsisten'];
+        $this->load->view('admin/index', $data);
     }
 }
 

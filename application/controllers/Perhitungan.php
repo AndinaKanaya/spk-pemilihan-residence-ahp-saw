@@ -1,51 +1,55 @@
 <?php
-    
-    defined('BASEPATH') OR exit('No direct script access allowed');
-    
-    class Perhitungan extends CI_Controller {
-    
-        public function __construct()
-        {
-            parent::__construct();
-            $this->load->library('pagination');
-            $this->load->library('form_validation');
-            $this->load->model('Perhitungan_model');
-        }
+defined('BASEPATH') OR exit('No direct script access allowed');
 
-        public function index()
-        {
-            if ($this->session->userdata('id_user_level') != "1") {
-            ?>
-				<script type="text/javascript">
-                    alert('Anda tidak berhak mengakses halaman ini!');
-                    window.location='<?php echo base_url("Login/home"); ?>'
-                </script>
-            <?php
-			}
-			
-			$data = [
-                'page' => "Perhitungan",
-                'kriteria'=> $this->Perhitungan_model->get_kriteria(),
-                'alternatif'=> $this->Perhitungan_model->get_alternatif(),
-                'deskripsi'=> $this->Perhitungan_model->get_deskripsi(),
-
-            ];
-			
-            $this->load->view('Perhitungan/perhitungan', $data);
+class Perhitungan extends CI_Controller
+{
+    public function __construct()
+    {
+        parent::__construct();
+        $this->load->model('Perhitungan_model');
+        if ($this->session->userdata('status') !== 'Logged') {
+            redirect('login');
         }
-		
-		public function hasil()
-        {
-            $data = [
-                'page' => "Hasil",
-				'hasil'=> $this->Perhitungan_model->get_hasil_banyak()
-            ];
-			
-            $this->load->view('Perhitungan/hasil', $data);
-        }
-
-        
-    
     }
-    
-    
+
+    private function admin_only()
+    {
+        if ($this->session->userdata('id_user_level') != "1") {
+            $this->session->set_flashdata('pesan_error', 'Anda tidak berhak mengakses halaman ini.');
+            redirect('Login/home');
+        }
+    }
+
+    /** Tahapan perhitungan AHP + SAW */
+    public function index()
+    {
+        $this->admin_only();
+        $data = $this->Perhitungan_model->hitung_semua();
+        $data['page'] = 'Perhitungan';
+        $this->load->view('perhitungan/perhitungan', $data);
+    }
+
+    /** Hasil akhir perangkingan */
+    public function hasil()
+    {
+        $data = $this->Perhitungan_model->hitung_semua();
+        $nama = [];
+        foreach ($data['alternatif'] as $a) {
+            $nama[$a->id_alternatif] = $a->nama;
+        }
+        $urut = $data['V'];
+        arsort($urut);
+        $baris = [];
+        foreach ($urut as $id => $v) {
+            $baris[] = (object) [
+                'id_alternatif' => $id,
+                'nama'          => $nama[$id],
+                'nilai'         => $v,
+                'rank'          => $data['rank'][$id],
+            ];
+        }
+        $data['hasil'] = $baris;
+        $data['page'] = 'Hasil';
+        $this->load->view('perhitungan/hasil', $data);
+    }
+}

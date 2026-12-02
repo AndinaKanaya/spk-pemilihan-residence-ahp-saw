@@ -34,9 +34,11 @@
                 'id_user_level' => $data['id_user_level'],
                 'email' => $data['email'],
 				'nama'  => $data['nama'],
-                'username'  => $data['username'],
-                'password'  => $data['password']
+                'username'  => $data['username']
             );
+            if (!empty($data['password'])) {
+                $ubah['password'] = $data['password'];
+            }
 
             $this->db->where('id_user', $id_user);
             $this->db->update('user', $ubah);

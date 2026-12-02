@@ -1,123 +1,42 @@
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
-	<title>Hasil Perankingan Penerima Bonus Karyawan </title>
-</head>
-
+<meta charset="utf-8">
+<title>Hasil Perangkingan Pemilihan Residence</title>
 <style>
-	
-	h3{
-		margin-top: 40px;
-		text-align:center;
-		font-weight:bold;
-		margin-bottom: 30px;
-	}
-	p {
-		margin-bottom: 10px;
-		text-align:right;
-	}
-	h5{
-		margin-top:70px;
-		text-align:right;
-		text-decoration:underline;
-		font-weight:normal;
-		font-size:16px;
-	}
-	.jabatan{
-		text-align:right;
-		font-weight:normal;
-		font-size:16px;
-		margin-top:-15;
-	}
-    table {
-        border-collapse: collapse;
-		margin-bottom : 100px;
-    }
-    table, th, td {
-        border: 1px solid black;
-    }
-	footer {
-		color:grey;
-		font-size:12px;
-		width: 100%;
-		height: 50px;
-		position: absolute;
-		bottom: 0px;
-	}
-	thead{
-		background: white;
-	}
+    body { font-family: DejaVu Sans, sans-serif; font-size: 11px; color: #24312A; }
+    h3 { text-align: center; margin: 0 0 4px; font-size: 16px; color: #173A2B; }
+    .sub { text-align: center; color: #6D7A71; margin-bottom: 18px; }
+    table { border-collapse: collapse; width: 100%; margin-bottom: 16px; }
+    th, td { border: 1px solid #C9C3B1; padding: 5px 7px; }
+    th { background: #1F4D3A; color: #fff; }
+    td.c { text-align: center; }
+    tr.first td { background: #F4F0DC; font-weight: bold; }
+    .foot { text-align: right; color: #6D7A71; margin-top: 18px; }
 </style>
-
+</head>
 <body>
-<h3 >DATA HASIL PERANKINGAN</h3>
+<h3>Hasil Perangkingan Pemilihan Residence</h3>
+<div class="sub">Metode AHP (bobot kriteria) dan SAW (perangkingan) &middot; CR = <?= number_format($cr, 5, '.', '') ?></div>
 
-
-
-<table border="1" width="100%">
-	<thead>
-		<tr align="center">
-			<th>Alternatif</th>
-			<th>Nilai</th>
-			<th width="15%">Ranking</th>
-		</tr>
-	</thead>
-	<tbody>
-		<?php
-			$no=1;
-			foreach ($hasil as $keys): ?>
-		<tr align="center">
-			<td align="center">
-				<?php
-				$nama_alternatif = $this->Perhitungan_model->get_hasil_alternatif($keys->id_alternatif);
-				echo $nama_alternatif['nama'];
-				?>
-			
-			</td>
-			<td><?= round($keys->nilai,3) ?></td>
-			<td><?= $no; ?></td>
-		</tr>
-		<?php
-			$no++;
-			endforeach ?>
-	</tbody>
-
+<table>
+    <tr><th>Kriteria</th><th>Jenis</th><th>Bobot</th></tr>
+    <?php foreach ($kriteria as $i => $k): ?>
+    <tr><td><?= html_escape($k->kode_kriteria . ' - ' . $k->keterangan) ?></td><td class="c"><?= html_escape($k->jenis) ?></td><td class="c"><?= number_format($bobot[$i], 5, '.', '') ?></td></tr>
+    <?php endforeach ?>
 </table>
-	<p> 
-		
-		<?php
-		function tgl_indo($tanggal){
-			$bulan = array (
-				1 =>   'Januari',
-				'Februari',
-				'Maret',
-				'April',
-				'Mei',
-				'Juni',
-				'Juli',
-				'Agustus',
-				'September',
-				'Oktober',
-				'November',
-				'Desember'
-			);
-			$pecah = explode('-', $tanggal);
-			
-		
-			return $pecah[2] . ' ' . $bulan[ (int)$pecah[1] ] . ' ' . $pecah[0];
-		}
 
-		echo "Serang, ".tgl_indo(date('Y-m-d')); 
-		?>
+<table>
+    <tr><th width="12%">Peringkat</th><th>Alternatif</th><th width="18%">Nilai (V)</th></tr>
+    <?php foreach ($hasil as $h): ?>
+    <tr class="<?= $h->rank == 1 ? 'first' : '' ?>">
+        <td class="c"><?= $h->rank ?></td>
+        <td><?= html_escape($h->nama) ?></td>
+        <td class="c"><?= number_format($h->nilai, 5, '.', '') ?></td>
+    </tr>
+    <?php endforeach ?>
+</table>
 
-		</p>
-
-	<p>Mengetahui,</p>
-	<h5>A B S O R I </h5>
-	<p class="jabatan">Manager HRD</p>
-
-	<Footer>
-	Jl. Raya Serang Km. 68 Desa Nambo Ilir, Kec. Kibin-Banten, Indonesia Telp : (0254) 402301 – 03 Fax : (0254) 402304
-	</div>
+<div class="foot">Dicetak pada <?= date('d-m-Y H:i') ?></div>
 </body>
 </html>

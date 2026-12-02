@@ -11,14 +11,13 @@
             $this->load->library('form_validation');
             $this->load->model('Penilaian_model');
 
+            if ($this->session->userdata('status') !== 'Logged') {
+                redirect('login');
+            }
             if ($this->session->userdata('id_user_level') != "1") {
-            ?>
-				<script type="text/javascript">
-                    alert('Anda tidak berhak mengakses halaman ini!');
-                    window.location='<?php echo base_url("Login/home"); ?>'
-                </script>
-            <?php
-			}
+                $this->session->set_flashdata('pesan_error', 'Anda tidak berhak mengakses halaman ini.');
+                redirect('Login/home');
+            }
         }
 
         public function index()
@@ -41,7 +40,6 @@
             $id_kriteria = $this->input->post('id_kriteria');
             $nilai = $this->input->post('nilai');
             $i = 0;
-            echo var_dump($nilai);
             foreach ($nilai as $key) {
                 $this->Penilaian_model->tambah_penilaian($id_alternatif,$id_kriteria[$i],$key);
                 $i++;
@@ -61,7 +59,7 @@
 
 			foreach ($nilai as $key) {
 				$cek = $this->Penilaian_model->data_penilaian($id_alternatif,$id_kriteria[$i]);
-				if ($cek==0) {
+				if (empty($cek)) {
 					$this->Penilaian_model->tambah_penilaian($id_alternatif,$id_kriteria[$i],$key);
 				} else {
 					$this->Penilaian_model->edit_penilaian($id_alternatif,$id_kriteria[$i],$key);	

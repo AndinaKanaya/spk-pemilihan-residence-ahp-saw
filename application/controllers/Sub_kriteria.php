@@ -11,14 +11,13 @@
             $this->load->library('form_validation');
             $this->load->model('Sub_Kriteria_model');
 
+            if ($this->session->userdata('status') !== 'Logged') {
+                redirect('login');
+            }
             if ($this->session->userdata('id_user_level') != "1") {
-            ?>
-				<script type="text/javascript">
-                    alert('Anda tidak berhak mengakses halaman ini!');
-                    window.location='<?php echo base_url("Login/home"); ?>'
-                </script>
-            <?php
-			}
+                $this->session->set_flashdata('pesan_error', 'Anda tidak berhak mengakses halaman ini.');
+                redirect('Login/home');
+            }
         }
 
         public function index()

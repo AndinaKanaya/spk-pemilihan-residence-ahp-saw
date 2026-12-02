@@ -59,7 +59,7 @@
 
         public function data_sub_kriteria($id_kriteria)
 		{
-			$query = $this->db->query("SELECT * FROM sub_kriteria WHERE id_kriteria='$id_kriteria'  ORDER BY nilai DESC;");
+			$query = $this->db->query("SELECT * FROM sub_kriteria WHERE id_kriteria = ? ORDER BY nilai ASC", array((int) $id_kriteria));
 			return $query->result_array();
 		}
     }

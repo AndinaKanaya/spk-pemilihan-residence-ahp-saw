@@ -1,52 +1,57 @@
 <?php $this->load->view('layouts/header_admin'); ?>
-
-<div class="d-sm-flex align-items-center justify-content-between mb-4">
-    <h1 class="h3 mb-0 text-gray-800"><i class="fas fa-fw fa-chart-area"></i> Hasil Akhir Perangkingan</h1>
-	
-	<a href="<?= base_url('Laporan/cetak_laporan_hasil'); ?>" class="btn btn-primary"> <i class="fa fa-print"></i> Cetak Data </a>
-</div>
-
-<div class="card shadow mb-4">
-    <!-- /.card-header -->
-    <div class="card-header py-3">
-        <h6 class="m-0 font-weight-bold text-primary"><i class="fa fa-table"></i> Hasil Akhir Perankingan</h6>
-    </div>
-
-    <div class="card-body">
-		<div class="table-responsive">
-			<table class="table table-bordered" width="100%" cellspacing="0">
-				<thead class="bg-primary text-white">
-					<tr align="center">
-						<th>Alternatif</th>
-						<th>Nilai</th>
-						<th width="15%">Ranking</th>
-					</tr>
-				</thead>
-				<tbody>
-					<?php
-						$no=1;
-						foreach ($hasil as $keys): ?>
-					<tr align="center">
-						<td align="left">
-							<?php
-							$nama_alternatif = $this->Perhitungan_model->get_hasil_alternatif($keys->id_alternatif);
-							echo $nama_alternatif['nama'];
-							?>
-						
-						</td>
-						<td><?= round($keys->nilai,3) ?></td>
-						<td><?= $no; ?></td>
-					</tr>
-					<?php
-						$no++;
-						endforeach ?>
-
-				</tbody>
-			</table>
-		</div>
-	</div>
-</div>
-
 <?php
-$this->load->view('layouts/footer_admin');
+$top3 = array_slice($hasil, 0, 3);
+$maks = $hasil ? $hasil[0]->nilai : 1;
+$CI = get_instance();
+$top = $CI->Perhitungan_model->ringkas(['V' => $V, 'rank' => $rank, 'alternatif' => $alternatif, 'kriteria' => $kriteria, 'label' => $label], 3);
+$bawah = $CI->Perhitungan_model->ringkas(['V' => $V, 'rank' => $rank, 'alternatif' => $alternatif, 'kriteria' => $kriteria, 'label' => $label], 1, true);
 ?>
+<div class="page-head">
+    <div>
+        <h1>Hasil perangkingan</h1>
+        <p>Residence diurutkan dari nilai preferensi SAW tertinggi. Bobot kriteria berasal dari AHP (CR = <?= number_format($ahp['cr'], 4) ?>).</p>
+    </div>
+    <a href="<?= base_url('Laporan/cetak_laporan_hasil'); ?>" class="btn btn-primary"><i class="fas fa-print mr-1"></i> Cetak PDF</a>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header"><h6><i class="fas fa-award"></i> Tiga peringkat teratas</h6></div>
+    <div class="card-body"><?php $this->load->view('perhitungan/_podium', ['top' => $top]); ?></div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header"><h6><i class="fas fa-list-ol"></i> Peringkat seluruh alternatif</h6></div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered mb-0">
+                <thead><tr class="text-center"><th width="10%">Peringkat</th><th>Alternatif</th><th width="16%">Nilai (V)</th><th class="bar-cell">Skor relatif</th></tr></thead>
+                <tbody>
+                <?php foreach ($hasil as $h): ?>
+                    <tr class="<?= $h->rank == 1 ? 'rank-1' : '' ?>">
+                        <td class="text-center"><?= $h->rank ?></td>
+                        <td><?= html_escape($h->nama) ?></td>
+                        <td class="text-center"><?= number_format($h->nilai, 5, '.', '') ?></td>
+                        <td class="bar-cell"><div class="bar"><span style="width: <?= round($h->nilai / $maks * 100, 1) ?>%"></span></div></td>
+                    </tr>
+                <?php endforeach ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<?php if ($bawah): $b = $bawah[0]; ?>
+<div class="card mb-4">
+    <div class="card-header"><h6><i class="fas fa-flag"></i> Peringkat terendah</h6></div>
+    <div class="card-body">
+        <p class="mb-2"><b><?= html_escape($b->nama) ?></b> berada di peringkat <?= $b->rank ?> dengan nilai <?= number_format($b->nilai, 5, '.', '') ?>.</p>
+        <ul class="meta-list" style="max-width: 420px">
+            <?php foreach ($b->detail as $row): ?>
+                <li><span class="muted"><?= html_escape($row['kriteria']) ?></span><span><?= html_escape($row['label']) ?></span></li>
+            <?php endforeach ?>
+        </ul>
+    </div>
+</div>
+<?php endif; ?>
+
+<?php $this->load->view('layouts/footer_admin'); ?>
