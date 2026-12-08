@@ -5,14 +5,14 @@ $n = $ahp['n'];
 ?>
 <div class="page-head">
     <div>
-        <h1>Perhitungan AHP &amp; SAW</h1>
-        <p>Seluruh tahapan ditampilkan dengan 5 digit desimal agar mudah dicocokkan dengan perhitungan di Excel.</p>
+        <h1>Perhitungan AHP dan SAW</h1>
+        <p>Semua tahapan ditampilkan dengan 5 digit desimal supaya bisa dicocokkan dengan Excel.</p>
     </div>
     <a href="<?= base_url('Perhitungan/hasil'); ?>" class="btn btn-primary"><i class="fas fa-chart-line mr-1"></i> Lihat hasil akhir</a>
 </div>
 
 <?php if (!$ahp['konsisten']): ?>
-    <div class="alert alert-danger">Perbandingan kriteria belum konsisten (CR = <?= $f($ahp['cr']) ?> &gt; 0,1), sehingga hasil tidak disimpan. Perbaiki di halaman <a href="<?= base_url('Kriteria/prioritas'); ?>">Kriteria</a>.</div>
+    <div class="alert alert-danger">Perbandingan kriteria belum konsisten (CR = <?= $f($ahp['cr']) ?>, harus 0,1 atau kurang), jadi hasil belum disimpan. Silakan perbaiki dulu di halaman <a href="<?= base_url('Kriteria/prioritas'); ?>">Kriteria</a>.</div>
 <?php endif; ?>
 
 <div class="card mb-4">
@@ -54,7 +54,7 @@ $n = $ahp['n'];
 <div class="card mb-4">
     <div class="card-header"><h6><span class="step">2</span>Matriks keputusan (X)</h6></div>
     <div class="card-body">
-        <p class="muted small">C1 dalam juta rupiah (cost). C2 sampai C5 memakai skala 1&ndash;3 (benefit).</p>
+        <p class="muted small">C1 dalam juta rupiah (cost). C2 sampai C5 pakai skala 1 sampai 3 (benefit).</p>
         <div class="table-responsive">
             <table class="table table-bordered table-sm mb-0">
                 <thead><tr class="text-center"><th width="5%">No</th><th>Alternatif</th>
@@ -76,7 +76,7 @@ $n = $ahp['n'];
 </div>
 
 <div class="card mb-4">
-    <div class="card-header"><h6><span class="step">3</span>Normalisasi matriks (R)</h6></div>
+    <div class="card-header"><h6><span class="step">3</span>Normalisasi (R)</h6></div>
     <div class="card-body">
         <div class="formula mb-3">Benefit: r<sub>ij</sub> = x<sub>ij</sub> / max(x<sub>j</sub>) &nbsp;&middot;&nbsp; Cost: r<sub>ij</sub> = min(x<sub>j</sub>) / x<sub>ij</sub></div>
         <div class="table-responsive">
@@ -98,7 +98,7 @@ $n = $ahp['n'];
 <div class="card mb-4">
     <div class="card-header"><h6><span class="step">4</span>Nilai preferensi (V) dan peringkat</h6></div>
     <div class="card-body">
-        <div class="formula mb-3">V<sub>i</sub> = &Sigma; (W<sub>j</sub> &times; r<sub>ij</sub>). Kolom kriteria berisi hasil kali bobot dan nilai ternormalisasi.</div>
+        <div class="formula mb-3">V<sub>i</sub> = &Sigma; (W<sub>j</sub> &times; r<sub>ij</sub>). Kolom W&times;r berisi bobot dikali nilai normalisasi.</div>
         <div class="table-responsive">
             <table class="table table-bordered table-sm mb-0">
                 <thead><tr class="text-center"><th width="5%">No</th><th>Alternatif</th>

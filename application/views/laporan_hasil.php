@@ -17,7 +17,7 @@
 </head>
 <body>
 <h3>Hasil Perangkingan Pemilihan Residence</h3>
-<div class="sub">Metode AHP (bobot kriteria) dan SAW (perangkingan) &middot; CR = <?= number_format($cr, 5, '.', '') ?></div>
+<div class="sub">Metode AHP dan SAW &middot; CR = <?= number_format($cr, 5, '.', '') ?></div>
 
 <table>
     <tr><th>Kriteria</th><th>Jenis</th><th>Bobot</th></tr>

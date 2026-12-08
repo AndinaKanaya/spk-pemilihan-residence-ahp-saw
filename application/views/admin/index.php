@@ -2,11 +2,11 @@
 
 <section class="hero">
     <div class="hero-copy">
-        <h1>Halo, <?= html_escape($this->session->userdata('username')); ?>. Hunian mana yang paling pas?</h1>
-        <p>Dari <?= $jml_alternatif ?> residence dan <?= $jml_kriteria ?> kriteria, sistem menghitung bobot dengan AHP lalu mengurutkannya dengan SAW.</p>
+        <h1>Selamat datang, <?= html_escape($this->session->userdata('username')); ?></h1>
+        <p>Sistem pendukung keputusan pemilihan residence dengan metode AHP dan SAW. Data saat ini: <?= $jml_alternatif ?> alternatif dan <?= $jml_kriteria ?> kriteria.</p>
         <a href="<?= base_url('Perhitungan/hasil'); ?>" class="btn btn-primary mr-2"><i class="fas fa-chart-line mr-1"></i> Lihat hasil</a>
         <?php if ($this->session->userdata('id_user_level') == '1'): ?>
-            <a href="<?= base_url('Perhitungan'); ?>" class="btn btn-secondary">Tahapan perhitungan</a>
+            <a href="<?= base_url('Perhitungan'); ?>" class="btn btn-secondary">Lihat perhitungan</a>
         <?php endif; ?>
     </div>
     <?php $this->load->view('layouts/ilustrasi'); ?>
@@ -37,8 +37,8 @@
 
 <div class="card mb-4">
     <div class="card-header d-flex flex-wrap align-items-center justify-content-between">
-        <h6><i class="fas fa-award"></i> Tiga rekomendasi teratas</h6>
-        <span class="chip">CR AHP <?= number_format($cr, 4) ?> &middot; <?= $konsisten ? 'konsisten' : 'tidak konsisten' ?></span>
+        <h6><i class="fas fa-award"></i> 3 residence teratas</h6>
+        <span class="chip">CR = <?= number_format($cr, 4) ?> (<?= $konsisten ? 'konsisten' : 'tidak konsisten' ?>)</span>
     </div>
     <div class="card-body">
         <?php $this->load->view('perhitungan/_podium', ['top' => $top]); ?>

@@ -9,22 +9,22 @@ $bawah = $CI->Perhitungan_model->ringkas(['V' => $V, 'rank' => $rank, 'alternati
 <div class="page-head">
     <div>
         <h1>Hasil perangkingan</h1>
-        <p>Residence diurutkan dari nilai preferensi SAW tertinggi. Bobot kriteria berasal dari AHP (CR = <?= number_format($ahp['cr'], 4) ?>).</p>
+        <p>Diurutkan dari nilai V (SAW) tertinggi. Bobot kriteria dari AHP dengan CR = <?= number_format($ahp['cr'], 4) ?>.</p>
     </div>
     <a href="<?= base_url('Laporan/cetak_laporan_hasil'); ?>" class="btn btn-primary"><i class="fas fa-print mr-1"></i> Cetak PDF</a>
 </div>
 
 <div class="card mb-4">
-    <div class="card-header"><h6><i class="fas fa-award"></i> Tiga peringkat teratas</h6></div>
+    <div class="card-header"><h6><i class="fas fa-award"></i> 3 peringkat teratas</h6></div>
     <div class="card-body"><?php $this->load->view('perhitungan/_podium', ['top' => $top]); ?></div>
 </div>
 
 <div class="card mb-4">
-    <div class="card-header"><h6><i class="fas fa-list-ol"></i> Peringkat seluruh alternatif</h6></div>
+    <div class="card-header"><h6><i class="fas fa-list-ol"></i> Semua peringkat</h6></div>
     <div class="card-body">
         <div class="table-responsive">
             <table class="table table-bordered mb-0">
-                <thead><tr class="text-center"><th width="10%">Peringkat</th><th>Alternatif</th><th width="16%">Nilai (V)</th><th class="bar-cell">Skor relatif</th></tr></thead>
+                <thead><tr class="text-center"><th width="10%">Peringkat</th><th>Alternatif</th><th width="16%">Nilai (V)</th><th class="bar-cell">Perbandingan nilai</th></tr></thead>
                 <tbody>
                 <?php foreach ($hasil as $h): ?>
                     <tr class="<?= $h->rank == 1 ? 'rank-1' : '' ?>">
@@ -42,9 +42,9 @@ $bawah = $CI->Perhitungan_model->ringkas(['V' => $V, 'rank' => $rank, 'alternati
 
 <?php if ($bawah): $b = $bawah[0]; ?>
 <div class="card mb-4">
-    <div class="card-header"><h6><i class="fas fa-flag"></i> Peringkat terendah</h6></div>
+    <div class="card-header"><h6><i class="fas fa-flag"></i> Peringkat terakhir</h6></div>
     <div class="card-body">
-        <p class="mb-2"><b><?= html_escape($b->nama) ?></b> berada di peringkat <?= $b->rank ?> dengan nilai <?= number_format($b->nilai, 5, '.', '') ?>.</p>
+        <p class="mb-2"><b><?= html_escape($b->nama) ?></b> ada di peringkat <?= $b->rank ?> dengan nilai V <?= number_format($b->nilai, 5, '.', '') ?>.</p>
         <ul class="meta-list" style="max-width: 420px">
             <?php foreach ($b->detail as $row): ?>
                 <li><span class="muted"><?= html_escape($row['kriteria']) ?></span><span><?= html_escape($row['label']) ?></span></li>

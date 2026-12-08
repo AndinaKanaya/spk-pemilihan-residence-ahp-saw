@@ -27,7 +27,12 @@ class Sensitivitas extends CI_Controller
     /** Bobot baru: kriteria ke-$j diubah $r (relatif), sisanya proporsional, total tetap 1 */
     private function bobot_baru(array $w, $j, $r)
     {
-        $baru = $w[$j] * (1 + $r);
+        return $this->set_bobot($w, $j, $w[$j] * (1 + $r));
+    }
+
+    /** Bobot kriteria ke-$j dijadikan $baru, bobot lain diskalakan proporsional (total tetap 1) */
+    private function set_bobot(array $w, $j, $baru)
+    {
         $baru = max(0.0, min(0.99, $baru));
         $sisa_lama = 1 - $w[$j];
         $out = [];
@@ -103,7 +108,63 @@ class Sensitivitas extends CI_Controller
             $ringkasan[$idx] = $baris;
         }
 
-        $this->load->view('sensitivitas/index', [
+        // uji bobot sendiri (?kc=<indeks kriteria>&wb=<bobot baru>)
+        $kustom = null;
+        $pesan = null;
+        $kc_in = $this->input->get('kc');
+        $wb_in = $this->input->get('wb');
+        if ($kc_in !== null && $kc_in !== '' && $wb_in !== null && $wb_in !== '') {
+            $kc = (int) $kc_in;
+            if ($kc < 0 || $kc >= count($d['kriteria'])) {
+                $kc = 0;
+            }
+            $wb = (float) str_replace(',', '.', $wb_in);
+            if ($wb <= 0 || $wb >= 1) {
+                $pesan = 'Bobot harus di antara 0 dan 1, misalnya 0,30.';
+            } else {
+                $alt_ids = [];
+                foreach ($d['alternatif'] as $a) {
+                    $alt_ids[] = $a->id_alternatif;
+                }
+                $w2 = $this->set_bobot($d['ahp']['bobot'], $kc, $wb);
+                $saw = $this->spk_calc->saw($d['kriteria'], $w2, $alt_ids, $d['X']);
+                $rank2 = $this->spk_calc->rank($saw['V']);
+                $n = count($alt_ids);
+                $berubah = 0;
+                $maks = 0;
+                $sum_d2 = 0;
+                foreach ($rank2 as $id => $rk) {
+                    $sel = $rk - $dasar['rank'][$id];
+                    if ($sel != 0) {
+                        $berubah++;
+                    }
+                    $maks = max($maks, abs($sel));
+                    $sum_d2 += $sel * $sel;
+                }
+                $v = $saw['V'];
+                arsort($v);
+                $top5 = [];
+                foreach (array_slice(array_keys($v), 0, 5) as $id) {
+                    $top5[] = $nama[$id];
+                }
+                $kustom = [
+                    'kc'      => $kc,
+                    'wb'      => $wb,
+                    'bobot'   => $w2,
+                    'V'       => $saw['V'],
+                    'rank'    => $rank2,
+                    'top5'    => $top5,
+                    'berubah' => $berubah,
+                    'maks'    => $maks,
+                    'rho'     => $n > 1 ? 1 - (6 * $sum_d2) / ($n * ($n * $n - 1)) : 1,
+                ];
+            }
+        }
+
+        $this->load->view('sensitivitas/tampil', [
+            'kustom'     => $kustom,
+            'pesan'      => $pesan,
+            'bobot_dasar' => $d['ahp']['bobot'],
             'page'       => 'Sensitivitas',
             'kriteria'   => $d['kriteria'],
             'alternatif' => $d['alternatif'],

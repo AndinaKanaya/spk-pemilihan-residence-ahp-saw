@@ -17,20 +17,18 @@ if ($this->session->userdata('status') !== 'Logged') {
     <meta name="description" content="Sistem Pendukung Keputusan Pemilihan Residence menggunakan metode AHP dan SAW">
     <meta name="author" content="Residence Decision Support System">
 
-    <title>Residence | Sistem Pendukung Keputusan</title>
+    <title>SPK Residence</title>
 
     <!-- Font Awesome -->
     <link href="<?= base_url('assets/vendor/fontawesome-free/css/all.min.css'); ?>" rel="stylesheet">
 
     <!-- Google Font -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Bootstrap / SB Admin -->
     <link href="<?= base_url('assets/css/sb-admin-2.min.css'); ?>" rel="stylesheet">
     <link href="<?= base_url('assets/vendor/datatables/dataTables.bootstrap4.min.css'); ?>" rel="stylesheet">
 
-    <link href="<?= base_url('assets/css/theme.css'); ?>" rel="stylesheet">
+    <link href="<?= base_url('assets/css/theme.css'); ?>?v=<?= @filemtime(FCPATH . 'assets/css/theme.css'); ?>" rel="stylesheet">
 </head>
 
 <body id="page-top">
@@ -50,7 +48,7 @@ if ($this->session->userdata('status') !== 'Logged') {
             </div>
 
             <span class="residence-brand-name">Residence</span>
-            <span class="residence-brand-caption">Pemilihan hunian dengan AHP &amp; SAW</span>
+            <span class="residence-brand-caption">SPK AHP - SAW</span>
         </a>
 
         <hr class="sidebar-divider my-0">
@@ -183,7 +181,7 @@ if ($this->session->userdata('status') !== 'Logged') {
                 </button>
 
                 <span class="d-none d-sm-inline-block text-muted small">
-                    Sistem Pendukung Keputusan Pemilihan Residence
+                    SPK Pemilihan Residence
                 </span>
 
                 <ul class="navbar-nav ml-auto">

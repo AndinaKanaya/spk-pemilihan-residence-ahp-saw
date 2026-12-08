@@ -160,12 +160,12 @@
 					$data['list_data4'] = $tabel[3];
 					$data['list_data5'] = $tabel[4];
 					if ($ahp['konsisten']) {
-						$this->session->set_flashdata('message', '<div class="alert alert-success" role="alert">Nilai perbandingan: KONSISTEN (CR = ' . number_format($ahp['cr'], 5) . '). Bobot kriteria sudah diperbarui.</div>');
+						$this->session->set_flashdata('message', '<div class="alert alert-success" role="alert">CR = ' . number_format($ahp['cr'], 5) . ', perbandingan konsisten. Bobot kriteria sudah diperbarui.</div>');
 						foreach ($data['kriteria'] as $i => $row) {
 							$this->Kriteria_model->update_kriteria($row->id_kriteria, array('bobot' => round($ahp['bobot'][$i], 10)));
 						}
 					} else {
-						$this->session->set_flashdata('pesan_error', '<div class="alert alert-danger" role="alert">Nilai perbandingan: TIDAK KONSISTEN (CR = ' . number_format($ahp['cr'], 5) . ' &gt; 0,1). Perbaiki nilai perbandingan lalu simpan ulang.</div>');
+						$this->session->set_flashdata('pesan_error', '<div class="alert alert-danger" role="alert">CR = ' . number_format($ahp['cr'], 5) . ' (lebih dari 0,1), perbandingan belum konsisten. Ubah nilainya lalu simpan lagi.</div>');
 						unset($data['list_data']);
 					}
 				}
